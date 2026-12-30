@@ -1,0 +1,278 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Margin Counter</title>
+<meta name="claude:search" content="A product profit margin calculator in rupees. Enter purchase and sale rates to see profit, percentage and margin, then save, search and sort products. Purple and white dashboard.">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--card:#fff;--p:#6d28d9;--deep:#2e1065;--bg:#f7f5fc;--line:#e6e0f5;--ink:#221a38;--muted:#6b6385;--good:#15803d;--bad:#dc2626}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.5 Manrope,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+[hidden]{display:none!important}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{background:var(--p);color:#fff;display:flex;gap:12px;align-items:center;padding:18px max(16px,calc((100% - 1180px)/2))}
+header svg{width:30px;height:30px}h1{font-size:20px;font-weight:800}h2{font-size:18px;margin-bottom:12px}
+main{max-width:1212px;margin:auto;padding:20px 16px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.card,.stats,.extremes>div{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 20px #2e106512}
+.card{padding:20px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr)}
+.stats div{padding:16px;border-right:1px solid var(--line)}
+.stats span,.extremes span,p,dt{color:var(--muted)}
+.stats b{display:block;font-size:22px;overflow-wrap:anywhere}
+.calc{display:grid;grid-template-columns:1.2fr 1fr;gap:24px}
+#form{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.wide,#form h2{grid-column:1/-1}
+label{font-weight:600;min-width:0}
+input,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit}
+:focus-visible{outline:3px solid #a78bfa;outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+button{font:600 14px Manrope,system-ui,sans-serif;display:inline-flex;gap:6px;align-items:center;justify-content:center;padding:10px 16px;border:1px solid var(--p);border-radius:10px;background:var(--p);color:#fff;cursor:pointer;transition:.2s}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}
+.danger{background:var(--bad);border-color:var(--bad)}
+#error{color:var(--bad);min-height:1.5em}
+.result{background:var(--deep);color:#fff;border-radius:14px;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.result p,.result dt{color:#c4b5fd}
+#pct{font-size:clamp(40px,7vw,68px);font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.result .good{color:#4ade80}.result .bad{color:#f87171}
+.meter{height:10px;background:#ffffff22;border-radius:9px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;transition:width .35s;background:currentColor}
+dl{display:flex;flex-wrap:wrap;gap:28px}dd{font-size:22px;font-weight:800}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.extremes{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.extremes>div{padding:16px}.extremes b{display:block;font-size:17px;overflow-wrap:anywhere}
+.tools{margin-bottom:12px}.tools input{flex:1;min-width:180px}.tools select{width:auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{text-align:right;padding:11px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--ink);background:var(--bg)}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:140px}
+td button{padding:7px;margin-left:4px}
+#empty{text-align:center;padding-top:14px}
+summary{cursor:pointer;font-weight:800}details>*+*{margin-top:12px}details .row input{flex:1;min-width:200px}
+#alert{background:#fef2f2;color:var(--bad);border:1px solid #fecaca;padding:12px;border-radius:10px}
+dialog{margin:auto;border:0;border-radius:16px;padding:22px;width:min(380px,92vw)}
+dialog::backdrop{background:#2e106580}dialog .row{justify-content:flex-end;margin-top:18px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.stats div{border-bottom:1px solid var(--line)}.calc{grid-template-columns:1fr}}
+@media(max-width:700px){thead{display:none}table,tbody,tr,td{display:block;width:100%}table{white-space:normal}
+tr{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;padding:6px 10px}
+td,td:first-child{display:flex;justify-content:space-between;gap:12px;text-align:right;padding:6px 0}
+td::before{content:attr(data-l);color:var(--muted)}.extremes{grid-template-columns:1fr}.tools select,.tools button{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+dialog{background:var(--card);color:var(--ink)}
+:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171127;--line:#3b2f5c;--ink:#efeaff;--muted:#b4abd0;--card:#211938;--good:#4ade80;--bad:#f87171;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#171127;--line:#3b2f5c;--ink:#efeaff;--muted:#b4abd0;--card:#211938;--good:#4ade80;--bad:#f87171;color-scheme:dark}
+</style></head><body>
+<svg hidden><symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol><symbol id="i-del" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol><symbol id="i-logo" viewBox="0 0 24 24"><path d="M5 19 19 5M7 5a2 2 0 1 0 .1 0M17 15a2 2 0 1 0 .1 0"/></symbol></svg>
+<header><svg><use href="#i-logo"/></svg><h1>MARGIN COUNTER</h1></header>
+<main>
+<div id="alert" role="alert" hidden></div>
+<section class="stats" id="stats"></section>
+<section class="calc card">
+<form id="form" novalidate>
+<h2 id="formTitle">Add product</h2>
+<label class="wide">Product name<input id="name" maxlength="100" autocomplete="off"></label>
+<label>Purchase rate (₹)<input id="buy" type="number" min="0" step="0.01" inputmode="decimal"></label>
+<label>Sale rate (₹)<input id="sell" type="number" min="0" step="0.01" inputmode="decimal"></label>
+<label class="wide">Quantity (optional)<input id="qty" type="number" min="1" step="1" inputmode="numeric"></label>
+<p id="error" class="wide" role="alert"></p>
+<div class="wide row"><button id="save">SAVE PRODUCT</button><button type="reset" class="ghost">Reset</button><button type="button" id="clear" class="ghost">Clear rates</button></div>
+</form>
+<div class="result" aria-live="polite"><p>Profit percentage</p><output id="pct">—</output><div class="meter"><i id="bar"></i></div><dl><div><dt>Profit amount</dt><dd id="amt">—</dd></div><div><dt>Profit margin</dt><dd id="mar">—</dd></div></dl></div>
+</section>
+<section class="extremes" id="extremes"></section>
+<section class="card">
+<h2>Saved products</h2>
+<div class="row tools"><input id="search" type="search" placeholder="Search by name" aria-label="Search by name">
+<select id="filter" aria-label="Filter"><option value="all">All products</option><option value="profit">Profitable only</option><option value="loss">Loss-making only</option></select>
+<select id="sort" aria-label="Sort"><option value="new">Newest first</option><option value="high">Profit %: high to low</option><option value="low">Profit %: low to high</option></select>
+<button id="csv" class="ghost"><svg><use href="#i-down"/></svg>Export CSV / Excel</button></div>
+<div class="scroll"><table><thead><tr><th>Product name<th>Purchase rate<th>Sale rate<th>Profit amount<th>Profit %<th>Profit margin<th>Quantity<th>Total profit<th>Actions</tr></thead><tbody id="rows"></tbody></table></div>
+<p id="empty"></p>
+</section>
+</main>
+<dialog id="confirm"><form method="dialog"><p id="confirmText"></p><div class="row"><button value="no" class="ghost" autofocus>Cancel</button><button value="yes" class="danger">Delete product</button></div></form></dialog>
+<script>
+'use strict';
+const KEY = 'marginCounter.products';
+const $ = id => document.getElementById(id);
+const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+const money = n => inr.format(n);
+const percent = n => n === null ? 'N/A' : n.toFixed(2) + '%';
+const round = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const tone = n => n > 0 ? 'good' : n < 0 ? 'bad' : '';
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+let items = [];          // includes deleted markers, so that sync does not revive them
+let editId = null;
+let locked = false;      // true if saved data is unreadable: never overwrite it
+
+function warn(text) { $('alert').textContent = text; $('alert').hidden = false; }
+
+function load() {
+  try {
+    const data = JSON.parse(localStorage.getItem(KEY) || '[]');
+    if (!Array.isArray(data)) throw new Error('bad data');
+    items = data;
+    locked = false;
+  } catch {
+    locked = true;
+    warn('Saved data could not be read. Saving is turned off so nothing gets overwritten. Check that browser storage is allowed.');
+  }
+}
+
+function commit(next) {
+  if (locked) return false;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+    items = next;
+    render();
+    return true;
+  } catch {
+    warn('Could not save. Browser storage is full or blocked.');
+    return false;
+  }
+}
+
+function calc(p) {
+  const profit = round(p.sell - p.buy);
+  const units = p.qty || 1; // blank quantity counts as 1
+  return {
+    profit, units,
+    pct: p.buy > 0 ? profit / p.buy * 100 : null,
+    margin: p.sell > 0 ? profit / p.sell * 100 : null,
+    total: round(profit * units)
+  };
+}
+
+const active = () => items.filter(p => !p.deleted).map(p => ({ ...p, ...calc(p) }));
+
+/* ---------- live result ---------- */
+function preview() {
+  const b = $('buy').value, s = $('sell').value;
+  const ok = b !== '' && s !== '' && +b >= 0 && +s >= 0;
+  const r = ok ? calc({ buy: +b, sell: +s }) : null;
+  const cls = r ? tone(r.profit) : '';
+  $('pct').textContent = r ? percent(r.pct) : '—';
+  $('amt').textContent = r ? money(r.profit) : '—';
+  $('mar').textContent = r ? percent(r.margin) : '—';
+  $('pct').className = $('amt').className = $('mar').className = cls;
+  $('bar').parentElement.className = 'meter ' + cls;
+  $('bar').style.width = r ? Math.min(Math.abs(r.margin ?? 100), 100) + '%' : '0';
+  $('error').textContent = (+b < 0 || +s < 0) ? 'Rates cannot be negative.'
+    : (b !== '' && +b === 0) ? 'Purchase rate is 0, so profit % is not defined.' : '';
+}
+
+/* ---------- dashboard and table ---------- */
+function render() {
+  const all = active();
+  const sum = f => all.reduce((t, p) => t + f(p), 0);
+  const rated = all.filter(p => p.pct !== null);
+  const avg = rated.length ? rated.reduce((t, p) => t + p.pct, 0) / rated.length : null;
+  $('stats').innerHTML = [
+    ['Saved products', all.length],
+    ['Total purchase value', money(sum(p => p.buy * p.units))],
+    ['Total sale value', money(sum(p => p.sell * p.units))],
+    ['Total expected profit', money(sum(p => p.total))],
+    ['Average profit %', percent(avg)]
+  ].map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('');
+
+  const ranked = [...rated].sort((a, b) => b.pct - a.pct);
+  $('extremes').innerHTML = [['Highest profit', ranked[0]], ['Lowest profit', ranked.at(-1)]]
+    .map(([l, p]) => `<div><span>${l}</span><b>${p ? esc(p.name) : 'No products yet'}</b>${p ? `<strong class="${tone(p.profit)}">${percent(p.pct)} (${money(p.profit)} per unit)</strong>` : ''}</div>`).join('');
+
+  const q = $('search').value.trim().toLowerCase();
+  const f = $('filter').value, s = $('sort').value;
+  const list = all.filter(p => p.name.toLowerCase().includes(q) &&
+    (f === 'all' || (f === 'profit' ? p.profit > 0 : p.profit < 0)));
+  list.sort((a, b) => s === 'new' ? b.created - a.created
+    : a.pct === null ? 1 : b.pct === null ? -1
+    : s === 'high' ? b.pct - a.pct : a.pct - b.pct);
+
+  const cell = (label, value, cls = '') => `<td data-l="${label}" class="${cls}">${value}</td>`;
+  $('rows').innerHTML = list.map(p => '<tr>' +
+    cell('Product', esc(p.name)) + cell('Purchase rate', money(p.buy)) + cell('Sale rate', money(p.sell)) +
+    cell('Profit amount', money(p.profit), tone(p.profit)) + cell('Profit %', `<b>${percent(p.pct)}</b>`, tone(p.profit)) +
+    cell('Margin', percent(p.margin), tone(p.profit)) + cell('Quantity', p.qty || '—') +
+    cell('Total profit', money(p.total), tone(p.profit)) +
+    cell('Actions', `<span>${['edit', 'del'].map(a => `<button class="ghost" data-act="${a}" data-id="${esc(p.id)}" aria-label="${a === 'edit' ? 'Edit' : 'Delete'} ${esc(p.name)}"><svg><use href="#i-${a}"/></svg></button>`).join('')}</span>`) +
+    '</tr>').join('');
+  $('empty').textContent = list.length ? '' : all.length ? 'No products match your search or filter.' : 'No products saved yet. Add your first one above.';
+}
+
+/* ---------- form ---------- */
+function resetForm() {
+  editId = null;
+  $('form').reset();
+  $('formTitle').textContent = 'Add product';
+  $('save').textContent = 'SAVE PRODUCT';
+  preview();
+}
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('name').value.trim(), b = $('buy').value, s = $('sell').value, qty = $('qty').value;
+  const fail = text => { $('error').textContent = text; };
+  if (!name) return fail('Enter a product name.');
+  if (b === '' || s === '' || !(+b >= 0 && +s >= 0) || !isFinite(+b) || !isFinite(+s)) return fail('Enter purchase and sale rates of 0 or more.');
+  if ($('qty').validity.badInput || (qty !== '' && !(Number.isInteger(+qty) && +qty > 0))) return fail('Quantity must be a whole number above 0, or blank.');
+  const old = items.find(p => p.id === editId);
+  const item = {
+    id: editId || Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+    name, buy: round(+b), sell: round(+s), qty: qty === '' ? null : +qty,
+    created: old ? old.created : Date.now(), updated: Date.now()
+  };
+  if (commit(old ? items.map(p => p.id === editId ? item : p) : [...items, item])) resetForm();
+});
+$('form').addEventListener('reset', () => { if (editId) setTimeout(resetForm); else setTimeout(preview); });
+$('clear').onclick = () => { $('buy').value = $('sell').value = ''; preview(); $('buy').focus(); };
+['buy', 'sell'].forEach(id => $(id).addEventListener('input', preview));
+
+$('rows').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const p = items.find(x => x.id === btn.dataset.id);
+  if (!p) return;
+  if (btn.dataset.act === 'edit') {
+    editId = p.id;
+    for (const k of ['name', 'buy', 'sell', 'qty']) $(k).value = p[k] ?? '';
+    $('formTitle').textContent = 'Edit product';
+    $('save').textContent = 'UPDATE PRODUCT';
+    preview();
+    $('form').scrollIntoView({ behavior: 'smooth' });
+  } else {
+    const box = $('confirm');
+    $('confirmText').textContent = `Delete "${p.name}"? This cannot be undone.`;
+    box.returnValue = '';
+    box.onclose = () => {
+      if (box.returnValue !== 'yes') return;
+      if (commit(items.map(x => x.id === p.id ? { id: p.id, deleted: true, updated: Date.now() } : x)) && editId === p.id) resetForm();
+    };
+    box.showModal();
+  }
+});
+
+['search', 'filter', 'sort'].forEach(id => $(id).addEventListener('input', render));
+
+/* ---------- export ---------- */
+$('csv').onclick = () => {
+  const list = active();
+  if (!list.length) return warn('There are no products to export yet.');
+  const q = v => {
+    let t = String(v ?? '');
+    if (typeof v === 'string' && /^[=+\-@]/.test(t)) t = "'" + t; // block spreadsheet formulas
+    return '"' + t.replace(/"/g, '""') + '"';
+  };
+  const two = n => n === null ? 'N/A' : round(n);
+  const rows = [['Product Name', 'Purchase Rate', 'Sale Rate', 'Profit Amount', 'Profit %', 'Profit Margin %', 'Quantity', 'Total Profit'],
+    ...list.map(p => [p.name, p.buy, p.sell, p.profit, two(p.pct), two(p.margin), p.qty, p.total])];
+  const data = '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n');
+  Promise.resolve(window.claude?.use('downloads'))
+    .then(d => d ? d.save({ filename: 'margin-counter.csv', data }) : warn('Export is not available in this view.'))
+    .catch(() => warn('The CSV file was not saved.'));
+};
+
+window.addEventListener('storage', e => { if (e.key === KEY) { load(); render(); } });
+load();
+render();
+</script></body></html>
